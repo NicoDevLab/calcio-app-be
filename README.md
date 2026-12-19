@@ -12,6 +12,14 @@ d'ambiente. Impostale nel sistema o nell'IDE prima di avviare l'app
 - `DB_USERNAME` — utente MySQL
 - `DB_PASSWORD` — password MySQL
 
+## Rosa di esempio
+
+Al primo avvio, se il database e vuoto, vengono inseriti 16 calciatori di
+esempio (portieri, difensori, centrocampisti e attaccanti, con statistiche e
+abilita), cosi l'app si puo provare subito. Se il database contiene gia dei
+calciatori non viene toccato nulla. Per disattivare l'inserimento imposta
+`APP_SEED_ENABLED=false`.
+
 ## Avvio
 
 ```bash

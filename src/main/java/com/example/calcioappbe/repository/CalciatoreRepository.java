@@ -4,5 +4,8 @@ import com.example.calcioappbe.entity.Calciatore;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface CalciatoreRepository extends JpaRepository<Calciatore, Integer> {
-    // Metodi personalizzati, se necessari
+
+    long countBySquadraId(Integer squadraId);
+
+    java.util.List<Calciatore> findBySquadraIsNull();
 }

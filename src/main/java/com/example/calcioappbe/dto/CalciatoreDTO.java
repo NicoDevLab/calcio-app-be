@@ -15,6 +15,10 @@ public class CalciatoreDTO {
 
     private Integer id;
 
+    private Integer squadraId;
+
+    private String squadraNome;
+
     @NotBlank(message = "Il nome e obbligatorio")
     private String nome;
 

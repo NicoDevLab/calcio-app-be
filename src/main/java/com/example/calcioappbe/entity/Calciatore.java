@@ -37,6 +37,10 @@ public class Calciatore {
     @OneToOne(mappedBy = "calciatore", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private Abilita abilita;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "squadra_id")
+    private Squadra squadra;
+
     @Column(name = "anno_nascita")
     private Integer annoNascita;
 

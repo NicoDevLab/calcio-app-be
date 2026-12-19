@@ -14,10 +14,11 @@ d'ambiente. Impostale nel sistema o nell'IDE prima di avviare l'app
 
 ## Rosa di esempio
 
-Al primo avvio, se il database e vuoto, vengono inseriti 16 calciatori di
-esempio (portieri, difensori, centrocampisti e attaccanti, con statistiche e
-abilita), cosi l'app si puo provare subito. Se il database contiene gia dei
-calciatori non viene toccato nulla. Per disattivare l'inserimento imposta
+Al primo avvio viene inserito un campionato di esempio: 8 squadre con
+classifica (punti, vittorie, pareggi, sconfitte, gol fatti e subiti dopo 15
+giornate) e ogni squadra con la sua rosa di calciatori. La squadra principale,
+FC Dipinto, ha 16 giocatori; le altre 7 ciascuna. Se squadre e calciatori ci
+sono gia non viene toccato nulla. Per disattivare l'inserimento imposta
 `APP_SEED_ENABLED=false`.
 
 ## Avvio
@@ -43,3 +44,5 @@ I test usano un database H2 in memoria, quindi non serve MySQL:
 | POST   | `/api/calciatori`   | Crea un calciatore       |
 | PUT    | `/api/calciatori/{id}` | Aggiorna un calciatore |
 | DELETE | `/api/calciatori/{id}` | Elimina un calciatore  |
+| GET    | `/api/squadre`         | Classifica delle squadre |
+| GET    | `/api/squadre/{id}`    | Dettaglio di una squadra |

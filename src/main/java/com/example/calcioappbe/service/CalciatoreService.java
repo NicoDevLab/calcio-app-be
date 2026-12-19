@@ -5,6 +5,7 @@ import com.example.calcioappbe.dto.CalciatoreDTO;
 import com.example.calcioappbe.entity.Abilita;
 import com.example.calcioappbe.entity.Calciatore;
 import com.example.calcioappbe.repository.CalciatoreRepository;
+import com.example.calcioappbe.repository.SquadraRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import java.util.List;
 public class CalciatoreService {
 
     private final CalciatoreRepository calciatoreRepository;
+    private final SquadraRepository squadraRepository;
 
     @Transactional(readOnly = true)
     public List<CalciatoreDTO> getAll() {
@@ -68,6 +70,13 @@ public class CalciatoreService {
         calciatore.setContrattoScadenza(dto.getContrattoScadenza());
         calciatore.setNazionale(dto.getNazionale());
         calciatore.setInfortunato(dto.getInfortunato());
+        if (dto.getSquadraId() == null) {
+            calciatore.setSquadra(null);
+        } else {
+            calciatore.setSquadra(squadraRepository.findById(dto.getSquadraId())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST, "Squadra non trovata: " + dto.getSquadraId())));
+        }
 
         if (dto.getAbilita() == null) {
             calciatore.setAbilita(null);
@@ -95,6 +104,10 @@ public class CalciatoreService {
         dto.setContrattoScadenza(calciatore.getContrattoScadenza());
         dto.setNazionale(calciatore.getNazionale());
         dto.setInfortunato(calciatore.getInfortunato());
+        if (calciatore.getSquadra() != null) {
+            dto.setSquadraId(calciatore.getSquadra().getId());
+            dto.setSquadraNome(calciatore.getSquadra().getNome());
+        }
         if (calciatore.getAbilita() != null) {
             dto.setAbilita(toAbilitaDTO(calciatore.getAbilita()));
         }

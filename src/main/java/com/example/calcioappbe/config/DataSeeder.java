@@ -2,7 +2,9 @@ package com.example.calcioappbe.config;
 
 import com.example.calcioappbe.entity.Abilita;
 import com.example.calcioappbe.entity.Calciatore;
+import com.example.calcioappbe.entity.Squadra;
 import com.example.calcioappbe.repository.CalciatoreRepository;
+import com.example.calcioappbe.repository.SquadraRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,9 +17,9 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Rosa di esempio, inserita all'avvio solo se il database e vuoto.
- * Cosi l'applicazione si puo provare subito senza inserire dati a mano.
- * Per disattivarla: APP_SEED_ENABLED=false
+ * Campionato di esempio: 8 squadre con classifica e rosa, inserito all'avvio
+ * solo se manca. Cosi l'applicazione si puo provare subito senza inserire
+ * dati a mano. Per disattivarlo: APP_SEED_ENABLED=false
  */
 @Slf4j
 @Component
@@ -25,18 +27,112 @@ import java.util.List;
 public class DataSeeder implements ApplicationRunner {
 
     private final CalciatoreRepository calciatoreRepository;
+    private final SquadraRepository squadraRepository;
 
     @Value("${app.seed.enabled:true}")
     private boolean seedEnabled;
 
     @Override
     public void run(ApplicationArguments args) {
-        if (!seedEnabled || calciatoreRepository.count() > 0) {
+        if (!seedEnabled) {
             return;
         }
-        List<Calciatore> rosa = rosaDiEsempio();
-        calciatoreRepository.saveAll(rosa);
-        log.info("Inserita rosa di esempio: {} calciatori", rosa.size());
+        List<Squadra> squadre = squadraRepository.findAll();
+        if (squadre.isEmpty()) {
+            squadre = squadraRepository.saveAll(squadreDiEsempio());
+            log.info("Inserite {} squadre di esempio con classifica", squadre.size());
+        }
+        Squadra primaSquadra = squadre.get(0);
+        if (calciatoreRepository.count() == 0) {
+            List<Calciatore> rosa = rosaDiEsempio();
+            rosa.forEach(c -> c.setSquadra(primaSquadra));
+            calciatoreRepository.saveAll(rosa);
+            log.info("Inserita rosa di esempio: {} calciatori in {}", rosa.size(), primaSquadra.getNome());
+        } else {
+            // Database gia popolato da una versione senza squadre: assegna gli
+            // svincolati alla prima squadra senza toccare il resto.
+            List<Calciatore> svincolati = calciatoreRepository.findBySquadraIsNull();
+            if (!svincolati.isEmpty()) {
+                svincolati.forEach(c -> c.setSquadra(primaSquadra));
+                calciatoreRepository.saveAll(svincolati);
+            }
+        }
+        for (int i = 1; i < squadre.size(); i++) {
+            Squadra squadra = squadre.get(i);
+            if (calciatoreRepository.countBySquadraId(squadra.getId()) == 0) {
+                List<Calciatore> rosa = giocatoriDiSquadra(squadra, i);
+                calciatoreRepository.saveAll(rosa);
+                log.info("Inseriti {} calciatori in {}", rosa.size(), squadra.getNome());
+            }
+        }
+    }
+
+    static List<Squadra> squadreDiEsempio() {
+        // 15 giornate giocate: vittorie totali = sconfitte totali, pareggi pari,
+        // gol fatti totali = gol subiti totali.
+        return List.of(
+            squadra("FC Dipinto", "Napoli", 34, 10, 4, 1, 32, 12),
+            squadra("Real Aurora", "Milano", 31, 9, 4, 2, 28, 15),
+            squadra("Atletico Verde", "Torino", 27, 8, 3, 4, 24, 17),
+            squadra("Sporting Litorale", "Genova", 23, 6, 5, 4, 20, 18),
+            squadra("Olympia Nord", "Bologna", 19, 5, 4, 6, 18, 20),
+            squadra("Borgo United", "Firenze", 12, 3, 3, 9, 13, 23),
+            squadra("Villa Serena", "Verona", 11, 2, 5, 8, 11, 24),
+            squadra("Porto Vecchio", "Palermo", 7, 1, 4, 10, 8, 25)
+        );
+    }
+
+    private static Squadra squadra(String nome, String citta, int punti,
+                                   int vittorie, int pareggi, int sconfitte,
+                                   int golFatti, int golSubiti) {
+        return Squadra.builder()
+                .nome(nome).citta(citta).punti(punti)
+                .vittorie(vittorie).pareggi(pareggi).sconfitte(sconfitte)
+                .golFatti(golFatti).golSubiti(golSubiti)
+                .build();
+    }
+
+    private static final String[] NOMI = {
+            "Marco", "Luca", "Andrea", "Matteo", "Davide", "Simone", "Federico",
+            "Alessandro", "Giovanni", "Stefano", "Paolo", "Riccardo", "Tommaso", "Lorenzo"};
+    private static final String[] COGNOMI = {
+            "Fontana", "Moretti", "Barbieri", "Rinaldi", "Caruso", "Ferrara", "Leone",
+            "Mancini", "Villa", "Costa", "Giordano", "Mazza", "Testa", "Palumbo",
+            "Sanna", "Farina", "Rizzi", "Monti", "Gatti", "Pellegrini", "Valente",
+            "Donati", "Piras", "Sorrentino", "Bianco", "Longo", "Gentile", "Martini",
+            "De Luca", "Morelli", "Grassi", "Marchetti", "Messina", "Sala", "Ferretti",
+            "Coppola", "D'Angelo", "Marini", "Fabbri", "Silvestri", "Bernardi", "Pagano",
+            "Ruggiero", "Santoro", "Amato", "Conte", "Ferraro", "Bellini", "Basile"};
+    private static final String[] RUOLI = {
+            "Portiere", "Difensore", "Difensore", "Centrocampista",
+            "Centrocampista", "Ala", "Attaccante"};
+
+    /** Rosa essenziale (7 giocatori) per le squadre avversarie. */
+    static List<Calciatore> giocatoriDiSquadra(Squadra squadra, int indiceSquadra) {
+        java.util.List<Calciatore> rosa = new java.util.ArrayList<>();
+        int base = 84 - indiceSquadra * 3;
+        for (int i = 0; i < RUOLI.length; i++) {
+            int n = (indiceSquadra - 1) * RUOLI.length + i;
+            String ruolo = RUOLI[i];
+            int variazione = (n * 7) % 9 - 4;
+            long valore = Math.max(1, base - 55) * 400_000L;
+            Calciatore calciatore = giocatore(
+                    NOMI[n % NOMI.length], COGNOMI[n % COGNOMI.length], ruolo,
+                    1995 + (n % 10), "Italia",
+                    300_000L + (long) (base - 60) * 40_000L, valore,
+                    10 + (n % 6), ruolo.equals("Attaccante") || ruolo.equals("Ala") ? 3 + (n % 7) : n % 3,
+                    n % 6, "2027-06-30", false, n % 17 == 0,
+                    clamp(base + variazione), clamp(base - 4 + variazione),
+                    clamp(base - 2 - variazione), clamp(base - 3 + variazione),
+                    clamp(base + 2), clamp(base - 5 - variazione));
+            calciatore.setSquadra(squadra);
+            rosa.add(calciatore);
+        }
+        return rosa;
+    }
+
+    private static int clamp(int valore) {
+        return Math.max(35, Math.min(95, valore));
     }
 
     static List<Calciatore> rosaDiEsempio() {

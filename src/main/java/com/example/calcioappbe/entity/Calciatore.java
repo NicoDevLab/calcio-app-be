@@ -1,14 +1,18 @@
 package com.example.calcioappbe.entity;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -16,7 +20,7 @@ import java.time.LocalDate;
 @Table(name = "CALCIATORE")
 public class Calciatore {
     @Id
-    @GeneratedValue
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column
     private Integer id;
 
@@ -29,6 +33,7 @@ public class Calciatore {
     @Column(name = "ruolo")
     private String ruolo;
 
+    @JsonManagedReference
     @OneToOne(mappedBy = "calciatore", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private Abilita abilita;
 
@@ -38,11 +43,11 @@ public class Calciatore {
     @Column(name = "nazionalita")
     private String nazionalita;
 
-    @Column(name = "stipendio")
-    private Double stipendio; // in euro, annuale
+    @Column(name = "stipendio", precision = 19, scale = 2)
+    private BigDecimal stipendio; // in euro, annuale
 
-    @Column(name = "valore_mercato")
-    private Double valoreMercato; // in euro
+    @Column(name = "valore_mercato", precision = 19, scale = 2)
+    private BigDecimal valoreMercato; // in euro
 
     @Column(name = "presenze")
     private Integer presenze;

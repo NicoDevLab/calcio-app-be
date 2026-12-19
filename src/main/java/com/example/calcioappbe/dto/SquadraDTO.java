@@ -9,6 +9,7 @@ public class SquadraDTO {
     private Integer posizione;
     private String nome;
     private String citta;
+    private String colore;
     private Integer punti;
     private Integer partiteGiocate;
     private Integer vittorie;

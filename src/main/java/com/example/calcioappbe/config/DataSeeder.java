@@ -2,9 +2,12 @@ package com.example.calcioappbe.config;
 
 import com.example.calcioappbe.entity.Abilita;
 import com.example.calcioappbe.entity.Calciatore;
+import com.example.calcioappbe.entity.Partita;
 import com.example.calcioappbe.entity.Squadra;
 import com.example.calcioappbe.repository.CalciatoreRepository;
+import com.example.calcioappbe.repository.PartitaRepository;
 import com.example.calcioappbe.repository.SquadraRepository;
+import com.example.calcioappbe.service.PartitaService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,12 +17,13 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Campionato di esempio: 8 squadre con classifica e rosa, inserito all'avvio
- * solo se manca. Cosi l'applicazione si puo provare subito senza inserire
- * dati a mano. Per disattivarlo: APP_SEED_ENABLED=false
+ * Campionato di esempio: 8 squadre con rosa e calendario andata/ritorno,
+ * prime 7 giornate gia giocate. Inserito all'avvio solo se manca, cosi
+ * l'applicazione si puo provare subito. Per disattivarlo: APP_SEED_ENABLED=false
  */
 @Slf4j
 @Component
@@ -28,6 +32,8 @@ public class DataSeeder implements ApplicationRunner {
 
     private final CalciatoreRepository calciatoreRepository;
     private final SquadraRepository squadraRepository;
+    private final PartitaRepository partitaRepository;
+    private final PartitaService partitaService;
 
     @Value("${app.seed.enabled:true}")
     private boolean seedEnabled;
@@ -65,31 +71,77 @@ public class DataSeeder implements ApplicationRunner {
                 log.info("Inseriti {} calciatori in {}", rosa.size(), squadra.getNome());
             }
         }
+        if (partitaRepository.count() == 0 && squadre.size() >= 2) {
+            List<Partita> calendario = calendario(squadre);
+            partitaRepository.saveAll(calendario);
+            // Il campionato parte gia a meta girone di andata: prime 7 giornate
+            // giocate, le altre le gioca l'utente con "Gioca giornata".
+            java.util.Random random = new java.util.Random(20261219L);
+            calendario.stream()
+                    .filter(partita -> partita.getGiornata() <= 7)
+                    .forEach(partita -> partitaService.simula(partita, random));
+            partitaRepository.saveAll(calendario);
+            log.info("Inserito calendario: {} partite, prime 7 giornate giocate", calendario.size());
+        }
+    }
+
+    /**
+     * Calendario andata e ritorno con algoritmo round-robin:
+     * con 8 squadre sono 14 giornate da 4 partite.
+     */
+    static List<Partita> calendario(List<Squadra> squadre) {
+        List<Squadra> girone = new ArrayList<>(squadre);
+        if (girone.size() % 2 != 0) {
+            girone.add(null);
+        }
+        int n = girone.size();
+        List<Partita> partite = new ArrayList<>();
+        List<Squadra> rotazione = new ArrayList<>(girone);
+        for (int giornata = 1; giornata < n; giornata++) {
+            for (int i = 0; i < n / 2; i++) {
+                Squadra casa = rotazione.get(i);
+                Squadra trasferta = rotazione.get(n - 1 - i);
+                if (casa == null || trasferta == null) {
+                    continue;
+                }
+                if (giornata % 2 == 0) {
+                    Squadra tmp = casa;
+                    casa = trasferta;
+                    trasferta = tmp;
+                }
+                partite.add(partita(giornata, casa, trasferta));
+                partite.add(partita(giornata + n - 1, trasferta, casa));
+            }
+            rotazione.add(1, rotazione.remove(n - 1));
+        }
+        partite.sort(java.util.Comparator.comparingInt(Partita::getGiornata));
+        return partite;
+    }
+
+    private static Partita partita(int giornata, Squadra casa, Squadra trasferta) {
+        return Partita.builder()
+                .giornata(giornata)
+                .squadraCasa(casa)
+                .squadraTrasferta(trasferta)
+                .giocata(false)
+                .build();
     }
 
     static List<Squadra> squadreDiEsempio() {
-        // 15 giornate giocate: vittorie totali = sconfitte totali, pareggi pari,
-        // gol fatti totali = gol subiti totali.
         return List.of(
-            squadra("FC Dipinto", "Napoli", 34, 10, 4, 1, 32, 12),
-            squadra("Real Aurora", "Milano", 31, 9, 4, 2, 28, 15),
-            squadra("Atletico Verde", "Torino", 27, 8, 3, 4, 24, 17),
-            squadra("Sporting Litorale", "Genova", 23, 6, 5, 4, 20, 18),
-            squadra("Olympia Nord", "Bologna", 19, 5, 4, 6, 18, 20),
-            squadra("Borgo United", "Firenze", 12, 3, 3, 9, 13, 23),
-            squadra("Villa Serena", "Verona", 11, 2, 5, 8, 11, 24),
-            squadra("Porto Vecchio", "Palermo", 7, 1, 4, 10, 8, 25)
+            squadra("FC Dipinto", "Napoli", "#16a34a"),
+            squadra("Real Aurora", "Milano", "#eab308"),
+            squadra("Atletico Verde", "Torino", "#059669"),
+            squadra("Sporting Litorale", "Genova", "#0284c7"),
+            squadra("Olympia Nord", "Bologna", "#dc2626"),
+            squadra("Borgo United", "Firenze", "#7c3aed"),
+            squadra("Villa Serena", "Verona", "#db2777"),
+            squadra("Porto Vecchio", "Palermo", "#ea580c")
         );
     }
 
-    private static Squadra squadra(String nome, String citta, int punti,
-                                   int vittorie, int pareggi, int sconfitte,
-                                   int golFatti, int golSubiti) {
-        return Squadra.builder()
-                .nome(nome).citta(citta).punti(punti)
-                .vittorie(vittorie).pareggi(pareggi).sconfitte(sconfitte)
-                .golFatti(golFatti).golSubiti(golSubiti)
-                .build();
+    private static Squadra squadra(String nome, String citta, String colore) {
+        return Squadra.builder().nome(nome).citta(citta).colore(colore).build();
     }
 
     private static final String[] NOMI = {

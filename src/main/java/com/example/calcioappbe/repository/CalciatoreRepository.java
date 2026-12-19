@@ -8,4 +8,6 @@ public interface CalciatoreRepository extends JpaRepository<Calciatore, Integer>
     long countBySquadraId(Integer squadraId);
 
     java.util.List<Calciatore> findBySquadraIsNull();
+
+    java.util.List<Calciatore> findBySquadraId(Integer squadraId);
 }

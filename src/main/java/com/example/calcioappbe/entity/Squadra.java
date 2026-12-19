@@ -12,6 +12,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * Una squadra del campionato. Punti e statistiche non stanno qui:
+ * la classifica si calcola dai risultati delle partite giocate.
+ */
 @Getter
 @Setter
 @Builder
@@ -31,33 +35,7 @@ public class Squadra {
     @Column(name = "citta")
     private String citta;
 
-    @Column(name = "punti")
-    private Integer punti;
-
-    @Column(name = "vittorie")
-    private Integer vittorie;
-
-    @Column(name = "pareggi")
-    private Integer pareggi;
-
-    @Column(name = "sconfitte")
-    private Integer sconfitte;
-
-    @Column(name = "gol_fatti")
-    private Integer golFatti;
-
-    @Column(name = "gol_subiti")
-    private Integer golSubiti;
-
-    public int partiteGiocate() {
-        return valore(vittorie) + valore(pareggi) + valore(sconfitte);
-    }
-
-    public int differenzaReti() {
-        return valore(golFatti) - valore(golSubiti);
-    }
-
-    private static int valore(Integer numero) {
-        return numero != null ? numero : 0;
-    }
+    /** Colore sociale in esadecimale, es. #16a34a, per stemmi e badge. */
+    @Column(name = "colore")
+    private String colore;
 }
